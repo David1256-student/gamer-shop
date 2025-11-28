@@ -1,0 +1,116 @@
+// Функция для добавления товара в корзину
+document.addEventListener('DOMContentLoaded', function() {
+    // Обработчики для кнопок "Добавить в корзину"
+    const addToCartButtons = document.querySelectorAll('.add-to-cart-btn');
+    
+    addToCartButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const productId = this.getAttribute('data-product-id');
+            addToCart(productId);
+        });
+    });
+});
+
+function addToCart(productId) {
+    // Отправляем AJAX запрос на сервер
+    fetch('add_to_cart.php', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'product_id=' + productId + '&action=add'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Обновляем счетчик корзины
+            updateCartCount(data.cart_count);
+            
+            // Показываем уведомление
+            showNotification('Товар добавлен в корзину!', 'success');
+        } else {
+            showNotification('Ошибка: ' + data.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Произошла ошибка при добавлении в корзину', 'error');
+    });
+}
+
+function updateCartCount(count) {
+    const cartCountElement = document.getElementById('cart-count');
+    if (cartCountElement) {
+        cartCountElement.textContent = count;
+    }
+}
+
+function showNotification(message, type) {
+    // Создаем элемент уведомления
+    const notification = document.createElement('div');
+    notification.className = `notification ${type}`;
+    notification.textContent = message;
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 20px;
+        border-radius: 5px;
+        color: white;
+        z-index: 1000;
+        font-weight: bold;
+        max-width: 300px;
+    `;
+    
+    if (type === 'success') {
+        notification.style.background = '#00aa00';
+    } else {
+        notification.style.background = '#aa0000';
+    }
+    
+    // Добавляем уведомление на страницу
+    document.body.appendChild(notification);
+    
+    // Удаляем уведомление через 3 секунды
+    setTimeout(() => {
+        notification.remove();
+    }, 3000);
+}
+
+// Функция для обновления количества товара в корзине
+function updateCartItem(productId, quantity) {
+    fetch('add_to_cart.php', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'product_id=' + productId + '&quantity=' + quantity + '&action=update'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            updateCartCount(data.cart_count);
+            location.reload(); // Перезагружаем страницу для обновления сумм
+        }
+    });
+}
+
+// Функция для удаления товара из корзины
+function removeFromCart(productId) {
+    if (confirm('Вы уверены, что хотите удалить товар из корзины?')) {
+        fetch('add_to_cart.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: 'product_id=' + productId + '&action=remove'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                updateCartCount(data.cart_count);
+                location.reload();
+            }
+        });
+    }
+}

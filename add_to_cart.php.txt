@@ -1,0 +1,67 @@
+<?php
+require_once 'config.php';
+
+header('Content-Type: application/json');
+
+// Инициализируем корзину в сессии, если ее нет
+if (!isset($_SESSION['cart'])) {
+    $_SESSION['cart'] = [];
+}
+
+$product_id = $_POST['product_id'] ?? null;
+$action = $_POST['action'] ?? 'add';
+$quantity = $_POST['quantity'] ?? 1;
+
+$response = ['success' => false, 'error' => '', 'cart_count' => 0];
+
+try {
+    switch ($action) {
+        case 'add':
+            if ($product_id) {
+                // Проверяем существование товара
+                $stmt = $pdo->prepare("SELECT id, stock FROM products WHERE id = ?");
+                $stmt->execute([$product_id]);
+                $product = $stmt->fetch();
+                
+                if ($product) {
+                    // Добавляем товар в корзину
+                    if (isset($_SESSION['cart'][$product_id])) {
+                        $_SESSION['cart'][$product_id] += $quantity;
+                    } else {
+                        $_SESSION['cart'][$product_id] = $quantity;
+                    }
+                    $response['success'] = true;
+                } else {
+                    $response['error'] = 'Товар не найден';
+                }
+            }
+            break;
+            
+        case 'update':
+            if ($product_id && isset($_SESSION['cart'][$product_id])) {
+                if ($quantity > 0) {
+                    $_SESSION['cart'][$product_id] = $quantity;
+                } else {
+                    unset($_SESSION['cart'][$product_id]);
+                }
+                $response['success'] = true;
+            }
+            break;
+            
+        case 'remove':
+            if ($product_id && isset($_SESSION['cart'][$product_id])) {
+                unset($_SESSION['cart'][$product_id]);
+                $response['success'] = true;
+            }
+            break;
+    }
+    
+    // Обновляем общее количество товаров в корзине
+    $response['cart_count'] = array_sum($_SESSION['cart']);
+    
+} catch (Exception $e) {
+    $response['error'] = 'Произошла ошибка: ' . $e->getMessage();
+}
+
+echo json_encode($response);
+?>

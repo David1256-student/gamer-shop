@@ -1,0 +1,78 @@
+<?php
+require_once 'config.php';
+
+// Получаем товары из базы данных
+$stmt = $pdo->query("SELECT * FROM products LIMIT 6");
+$products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+?>
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerShop - Магазин товаров для геймеров</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">🎮 GamerShop</div>
+                <nav>
+                    <a href="index.php">🏠 Главная</a>
+                    <a href="products.php">🎯 Товары</a>
+                    <a href="cart.php" id="cart-link">
+                        🛒 Корзина
+                        <span class="cart-count" id="cart-count">
+                            <?php 
+                            if (isset($_SESSION['cart'])) {
+                                echo array_sum($_SESSION['cart']);
+                            } else {
+                                echo '0';
+                            }
+                            ?>
+                        </span>
+                    </a>
+                    <?php if (checkAuth()): ?>
+                        <span class="user-greeting">👋 Привет, <?php echo $_SESSION['user_name']; ?>!</span>
+                        <a href="logout.php">🚪 Выйти</a>
+                    <?php else: ?>
+                        <a href="login.php">🔐 Войти</a>
+                        <a href="register.php">📝 Регистрация</a>
+                    <?php endif; ?>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="hero-section">
+            <h1>Добро пожаловать в GamerShop!</h1>
+            <p>Лучшие товары для настоящих геймеров</p>
+        </div>
+
+        <div class="products-grid">
+            <?php foreach ($products as $product): ?>
+            <div class="product-card">
+                <h3><?php echo htmlspecialchars($product['name']); ?></h3>
+                <p class="product-description"><?php echo htmlspecialchars($product['description']); ?></p>
+                <p class="product-price">💰 <?php echo number_format($product['price'], 0, '', ' '); ?> руб.</p>
+                <p class="product-stock">📦 В наличии: <?php echo $product['stock']; ?> шт.</p>
+                <button class="add-to-cart-btn" data-product-id="<?php echo $product['id']; ?>">
+                    🎯 Добавить в корзину
+                </button>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 GamerShop. Все права защищены. | Сделано с ❤️ для геймеров</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
